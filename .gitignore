@@ -1,0 +1,3 @@
+# Bicep compiled output (build artifact, not source)
+infra/*.json
+infra/**/*.json

@@ -35,8 +35,8 @@ jobs:
       - name: Deploy infrastructure (Bicep)
         uses: azure/arm-deploy@v2
         with:
-          scope: subscription
-          region: eastasia
+          scope: resourcegroup
+          resourceGroupName: rg-snake-game-uat
           template: ./infra/main.bicep
           parameters: environmentName=uat
 
@@ -81,8 +81,8 @@ jobs:
       - name: Deploy infrastructure (Bicep)
         uses: azure/arm-deploy@v2
         with:
-          scope: subscription
-          region: eastasia
+          scope: resourcegroup
+          resourceGroupName: rg-snake-game-prod
           template: ./infra/main.bicep
           parameters: environmentName=prod
 

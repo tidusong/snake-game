@@ -1,4 +1,9 @@
-targetScope = 'subscription'
+targetScope = 'resourceGroup'
+
+// Deploys into an existing resource group (rg-snake-game-<environmentName>).
+// The resource group itself is created once, out-of-band, because the
+// deployment identity is intentionally scoped to Contributor on just the
+// uat/prod resource groups rather than Contributor on the whole subscription.
 
 @description('Deployment environment. Controls resource naming and keeps uat/prod fully isolated.')
 @allowed([
@@ -10,7 +15,7 @@ param environmentName string
 @description('Azure region for all resources')
 param location string = 'eastasia'
 
-@description('Base name used to build resource group and Static Web App names')
+@description('Base name used to build the Static Web App name')
 param appBaseName string = 'tidusong-snake-game'
 
 @description('SKU tier for the Static Web App')
@@ -20,17 +25,10 @@ param appBaseName string = 'tidusong-snake-game'
 ])
 param skuName string = 'Free'
 
-var resourceGroupName = 'rg-snake-game-${environmentName}'
 var staticWebAppName = '${appBaseName}-${environmentName}'
-
-resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
-  name: resourceGroupName
-  location: location
-}
 
 module staticWebApp 'modules/static-web-app.bicep' = {
   name: 'staticWebApp-${environmentName}'
-  scope: rg
   params: {
     name: staticWebAppName
     location: location
@@ -38,6 +36,5 @@ module staticWebApp 'modules/static-web-app.bicep' = {
   }
 }
 
-output resourceGroupName string = resourceGroupName
 output staticWebAppName string = staticWebApp.outputs.name
 output defaultHostname string = staticWebApp.outputs.defaultHostname

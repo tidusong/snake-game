@@ -1,5 +1,11 @@
 name: Azure Static Web Apps CI/CD
 
+# Infrastructure (resource groups + Static Web Apps) is provisioned manually via
+# infra/scripts/Deploy-Infra.ps1, run locally under the developer's own Azure
+# login. This pipeline only uploads already-built app content using each
+# environment's Static Web App deployment token — no Azure AD identity or
+# service principal is required.
+
 on:
   push:
     branches:
@@ -9,51 +15,21 @@ on:
     branches:
       - main
 
-permissions:
-  id-token: write # required for Azure OIDC login
-  contents: read
-  pull-requests: write # used by the SWA action to comment on PRs
-
 jobs:
   deploy-uat:
     if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')
     runs-on: ubuntu-latest
-    name: Deploy Infra + App (uat)
+    name: Deploy App (uat)
     environment: uat
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
 
-      - name: Azure login (OIDC)
-        uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-
-      - name: Deploy infrastructure (Bicep)
-        uses: azure/arm-deploy@v2
-        with:
-          scope: resourcegroup
-          resourceGroupName: rg-snake-game-uat
-          template: ./infra/main.bicep
-          parameters: environmentName=uat
-
-      - name: Fetch Static Web App deployment token
-        id: swatoken
-        run: |
-          TOKEN=$(az staticwebapp secrets list \
-            --name tidusong-snake-game-uat \
-            --resource-group rg-snake-game-uat \
-            --query "properties.apiKey" -o tsv)
-          echo "::add-mask::$TOKEN"
-          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
-
       - name: Build and Deploy
         uses: Azure/static-web-apps-deploy@v1
         with:
-          azure_static_web_apps_api_token: ${{ steps.swatoken.outputs.token }}
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
           repo_token: ${{ secrets.GITHUB_TOKEN }} # Used for Github integrations (i.e. PR comments)
           action: "upload"
           app_location: "/" # App source code path
@@ -64,42 +40,17 @@ jobs:
     needs: deploy-uat
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    name: Deploy Infra + App (prod)
+    name: Deploy App (prod)
     environment: prod
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
 
-      - name: Azure login (OIDC)
-        uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-
-      - name: Deploy infrastructure (Bicep)
-        uses: azure/arm-deploy@v2
-        with:
-          scope: resourcegroup
-          resourceGroupName: rg-snake-game-prod
-          template: ./infra/main.bicep
-          parameters: environmentName=prod
-
-      - name: Fetch Static Web App deployment token
-        id: swatoken
-        run: |
-          TOKEN=$(az staticwebapp secrets list \
-            --name tidusong-snake-game-prod \
-            --resource-group rg-snake-game-prod \
-            --query "properties.apiKey" -o tsv)
-          echo "::add-mask::$TOKEN"
-          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
-
       - name: Build and Deploy
         uses: Azure/static-web-apps-deploy@v1
         with:
-          azure_static_web_apps_api_token: ${{ steps.swatoken.outputs.token }}
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           action: "upload"
           app_location: "/"
@@ -112,25 +63,8 @@ jobs:
     name: Close Pull Request Job
     environment: uat
     steps:
-      - name: Azure login (OIDC)
-        uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-
-      - name: Fetch Static Web App deployment token
-        id: swatoken
-        run: |
-          TOKEN=$(az staticwebapp secrets list \
-            --name tidusong-snake-game-uat \
-            --resource-group rg-snake-game-uat \
-            --query "properties.apiKey" -o tsv)
-          echo "::add-mask::$TOKEN"
-          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
-
       - name: Close Pull Request
         uses: Azure/static-web-apps-deploy@v1
         with:
-          azure_static_web_apps_api_token: ${{ steps.swatoken.outputs.token }}
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
           action: "close"

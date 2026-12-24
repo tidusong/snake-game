@@ -252,9 +252,83 @@
       position: relative;
       z-index: 1;
     }
+
+    /* Password gate */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .lock-screen.hidden {
+      display: none;
+    }
+
+    .lock-screen h2 {
+      font-size: 22px;
+      color: #34d399;
+    }
+
+    .lock-screen p {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .lock-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .lock-form input {
+      padding: 10px 12px;
+      font-size: 15px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      width: 140px;
+      text-align: center;
+      letter-spacing: 4px;
+    }
+
+    .lock-error {
+      font-size: 13px;
+      color: #fca5a5;
+      min-height: 16px;
+    }
+
+    .app-content.hidden {
+      display: none;
+    }
   </style>
 </head>
 <body>
+  <div class="lock-screen" id="lockScreen">
+    <h2>🔒 Snake is private</h2>
+    <p>Enter the passcode to play</p>
+    <form class="lock-form" id="lockForm" autocomplete="off">
+      <input
+        type="password"
+        id="lockPassword"
+        inputmode="numeric"
+        maxlength="8"
+        placeholder="Passcode"
+        aria-label="Passcode"
+      />
+      <button type="submit" class="btn">Unlock</button>
+    </form>
+    <p class="lock-error" id="lockError"></p>
+  </div>
+
+  <div class="app-content hidden" id="appContent">
   <div class="snow" id="snow" aria-hidden="true"></div>
 
   <h1>🎄 Snake 🎄</h1>
@@ -295,8 +369,53 @@
   </div>
 
   <p class="tips">Arrow keys / WASD to move · Space to pause/resume 🎄☃️</p>
+  </div>
 
   <script>
+    const PASSCODE = "4152";
+    const UNLOCK_KEY = "simple_snake_unlocked";
+    const lockScreen = document.getElementById("lockScreen");
+    const appContent = document.getElementById("appContent");
+    const lockForm = document.getElementById("lockForm");
+    const lockPassword = document.getElementById("lockPassword");
+    const lockError = document.getElementById("lockError");
+
+    function unlockApp() {
+      lockScreen.classList.add("hidden");
+      appContent.classList.remove("hidden");
+      try {
+        window.sessionStorage.setItem(UNLOCK_KEY, "1");
+      } catch {
+        // Fail silently in restricted environments (sandboxed iframe, storage disabled)
+      }
+    }
+
+    function isAlreadyUnlocked() {
+      try {
+        return window.sessionStorage.getItem(UNLOCK_KEY) === "1";
+      } catch {
+        return false;
+      }
+    }
+
+    if (isAlreadyUnlocked()) {
+      unlockApp();
+    } else {
+      lockPassword.focus();
+    }
+
+    lockForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (lockPassword.value === PASSCODE) {
+        lockError.textContent = "";
+        unlockApp();
+      } else {
+        lockError.textContent = "Incorrect passcode, try again";
+        lockPassword.value = "";
+        lockPassword.focus();
+      }
+    });
+
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
 

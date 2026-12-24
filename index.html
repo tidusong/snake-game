@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Snake</title>
+  <title>🎄 Snake</title>
   <style>
     * {
       box-sizing: border-box;
@@ -28,8 +28,107 @@
       font-size: 28px;
       font-weight: 700;
       letter-spacing: 2px;
-      margin-bottom: 14px;
+      margin-bottom: 4px;
       color: #34d399;
+      position: relative;
+      z-index: 1;
+    }
+
+    .holiday-tag {
+      font-size: 13px;
+      color: #fca5a5;
+      margin-bottom: 14px;
+      letter-spacing: 1px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Falling snow */
+    .snow {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .snow span {
+      position: absolute;
+      top: -10%;
+      color: #f8fafc;
+      user-select: none;
+      will-change: transform;
+      animation-name: snow-fall, snow-sway;
+      animation-timing-function: linear, ease-in-out;
+      animation-iteration-count: infinite, infinite;
+    }
+
+    @keyframes snow-fall {
+      to {
+        transform: translateY(115vh);
+      }
+    }
+
+    @keyframes snow-sway {
+      0%, 100% {
+        margin-left: 0;
+      }
+      50% {
+        margin-left: 24px;
+      }
+    }
+
+    /* String lights garland */
+    .lights {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .lights .bulb {
+      width: 9px;
+      height: 13px;
+      border-radius: 50%;
+      display: inline-block;
+      animation: twinkle 1.6s ease-in-out infinite;
+    }
+
+    .lights .bulb:nth-child(4n+1) {
+      background: #f87171;
+      box-shadow: 0 0 8px 2px #f87171;
+    }
+
+    .lights .bulb:nth-child(4n+2) {
+      background: #34d399;
+      box-shadow: 0 0 8px 2px #34d399;
+    }
+
+    .lights .bulb:nth-child(4n+3) {
+      background: #fbbf24;
+      box-shadow: 0 0 8px 2px #fbbf24;
+    }
+
+    .lights .bulb:nth-child(4n) {
+      background: #60a5fa;
+      box-shadow: 0 0 8px 2px #60a5fa;
+    }
+
+    .lights .bulb:nth-child(even) {
+      animation-delay: 0.8s;
+    }
+
+    @keyframes twinkle {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 0.3;
+        transform: scale(0.85);
+      }
     }
 
     .hud {
@@ -44,6 +143,8 @@
       border-radius: 10px;
       border: 1px solid #334155;
       font-size: 15px;
+      position: relative;
+      z-index: 1;
     }
 
     .hud span strong {
@@ -60,9 +161,10 @@
       aspect-ratio: 1 / 1;
       border-radius: 12px;
       overflow: hidden;
-      border: 2px solid #334155;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      border: 3px solid #dc2626;
+      box-shadow: 0 0 0 3px #16a34a, 0 12px 32px rgba(0, 0, 0, 0.45);
       background: #111827;
+      z-index: 1;
     }
 
     canvas {
@@ -124,6 +226,8 @@
       display: flex;
       gap: 10px;
       align-items: center;
+      position: relative;
+      z-index: 1;
     }
 
     .btn-secondary {
@@ -145,15 +249,35 @@
       font-size: 13px;
       color: #94a3b8;
       text-align: center;
+      position: relative;
+      z-index: 1;
     }
   </style>
 </head>
 <body>
-  <h1>Snake</h1>
+  <div class="snow" id="snow" aria-hidden="true"></div>
+
+  <h1>🎄 Snake 🎄</h1>
+  <p class="holiday-tag">🎅 Happy Holidays! ❄️</p>
 
   <div class="hud">
     <span>Score: <strong id="score">0</strong></span>
     <span>High Score: <strong id="highScore">0</strong></span>
+  </div>
+
+  <div class="lights" aria-hidden="true">
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
   </div>
 
   <div class="board-wrap">
@@ -170,7 +294,7 @@
     <button id="restartBtn" type="button" class="btn-secondary">Restart</button>
   </div>
 
-  <p class="tips">Arrow keys / WASD to move · Space to pause/resume</p>
+  <p class="tips">Arrow keys / WASD to move · Space to pause/resume 🎄☃️</p>
 
   <script>
     const canvas = document.getElementById("game");
@@ -184,6 +308,30 @@
     const startBtn = document.getElementById("startBtn");
     const pauseBtn = document.getElementById("pauseBtn");
     const restartBtn = document.getElementById("restartBtn");
+    const snowContainer = document.getElementById("snow");
+
+    const SNOWFLAKE_CHARS = ["❄", "❅", "❆"];
+    const SNOWFLAKE_COUNT = 40;
+
+    function spawnSnowflakes() {
+      for (let i = 0; i < SNOWFLAKE_COUNT; i++) {
+        const flake = document.createElement("span");
+        flake.textContent =
+          SNOWFLAKE_CHARS[Math.floor(Math.random() * SNOWFLAKE_CHARS.length)];
+        flake.style.left = `${Math.random() * 100}vw`;
+        flake.style.fontSize = `${8 + Math.random() * 14}px`;
+        flake.style.opacity = `${0.35 + Math.random() * 0.55}`;
+        const fallDuration = 7 + Math.random() * 8;
+        const swayDuration = 2 + Math.random() * 3;
+        flake.style.animationDuration = `${fallDuration}s, ${swayDuration}s`;
+        flake.style.animationDelay = `${Math.random() * fallDuration}s, ${
+          Math.random() * swayDuration
+        }s`;
+        snowContainer.appendChild(flake);
+      }
+    }
+
+    spawnSnowflakes();
 
     const GRID_SIZE = 20;
     const TILE_COUNT = canvas.width / GRID_SIZE;
@@ -369,6 +517,65 @@
       ctx.fill();
     }
 
+    function drawOrnament(fx, fy) {
+      const r = GRID_SIZE * 0.36;
+
+      // Bauble body with a soft gradient for a glossy look
+      const gradient = ctx.createRadialGradient(
+        fx - r * 0.3,
+        fy - r * 0.3,
+        r * 0.15,
+        fx,
+        fy,
+        r
+      );
+      gradient.addColorStop(0, "#fca5a5");
+      gradient.addColorStop(1, "#dc2626");
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(fx, fy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gold cap and hanging loop
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(fx - r * 0.25, fy - r - 3, r * 0.5, 4);
+      ctx.beginPath();
+      ctx.arc(fx, fy - r - 3, r * 0.22, Math.PI, 0);
+      ctx.fill();
+
+      // Shine highlight
+      ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
+      ctx.beginPath();
+      ctx.arc(fx - r * 0.35, fy - r * 0.35, r * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawSantaHat(x, y, size) {
+      const topX = x + size / 2;
+      const topY = y - size * 0.55;
+      const leftX = x - size * 0.05;
+      const rightX = x + size * 1.05;
+      const baseY = y + size * 0.18;
+
+      // Hat body
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.moveTo(leftX, baseY);
+      ctx.lineTo(rightX, baseY);
+      ctx.lineTo(topX, topY);
+      ctx.closePath();
+      ctx.fill();
+
+      // White fur trim
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(leftX - 1, baseY - 3, rightX - leftX + 2, 5);
+
+      // Pom-pom
+      ctx.beginPath();
+      ctx.arc(topX, topY, size * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     function draw() {
       // Background
       ctx.fillStyle = "#111827";
@@ -390,13 +597,10 @@
         ctx.stroke();
       }
 
-      // Food
-      ctx.fillStyle = "#f43f5e";
+      // Food (Christmas ornament)
       const fx = food.x * GRID_SIZE + GRID_SIZE / 2;
       const fy = food.y * GRID_SIZE + GRID_SIZE / 2;
-      ctx.beginPath();
-      ctx.arc(fx, fy, GRID_SIZE * 0.38, 0, Math.PI * 2);
-      ctx.fill();
+      drawOrnament(fx, fy);
 
       // Snake body
       snake.forEach((seg, index) => {
@@ -406,6 +610,10 @@
 
         ctx.fillStyle = index === 0 ? "#34d399" : "#10b981";
         drawRoundedRect(x, y, size, size, index === 0 ? 5 : 4);
+
+        if (index === 0) {
+          drawSantaHat(x, y, size);
+        }
       });
     }
 
